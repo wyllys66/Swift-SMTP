@@ -111,7 +111,7 @@ private extension SMTPSocket {
     func parseResponses(_ responses: String, command: Command) throws -> [Response] {
         let responsesArray = responses.components(separatedBy: CRLF)
         guard !responsesArray.isEmpty else {
-            throw SMTPError.badResponse(command: command.text, response: responses)
+            throw SMTPError.badResponse(command: command.redactedText, response: responses)
         }
         #if swift(>=4.1)
         return try responsesArray.compactMap { response in
@@ -140,15 +140,15 @@ private extension SMTPSocket {
 
     func getResponseCode(_ response: String, command: Command) throws -> ResponseCode {
         guard response.count > 3 else {
-            throw SMTPError.badResponse(command: command.text, response: response)
+            throw SMTPError.badResponse(command: command.redactedText, response: response)
         }
         guard let code = Int(response[..<response.index(response.startIndex, offsetBy: 3)]) else {
-            throw SMTPError.badResponse(command: command.text, response: response)
+            throw SMTPError.badResponse(command: command.redactedText, response: response)
         }
         guard
             response.count > 2,
             command.expectedResponseCodes.map({ $0.rawValue }).contains(code) else {
-                throw SMTPError.badResponse(command: command.text, response: response)
+                throw SMTPError.badResponse(command: command.redactedText, response: response)
         }
         return ResponseCode(code)
     }

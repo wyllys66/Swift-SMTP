@@ -87,3 +87,9 @@ public enum SMTPError: Error, CustomStringConvertible {
         Log.error(description)
     }
 }
+
+// Without this, an `SMTPError` bridged to `NSError` reads only
+// "SwiftSMTP.SMTPError error 3", hiding the server's actual reply.
+extension SMTPError: LocalizedError {
+    public var errorDescription: String? { description }
+}

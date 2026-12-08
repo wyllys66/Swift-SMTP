@@ -52,6 +52,19 @@ enum Command {
         }
     }
 
+    /// `text` with credentials replaced, safe to put in errors and logs.
+    /// The AUTH steps carry base64-encoded usernames, passwords and OAuth
+    /// tokens, which must never reach an alert or a crash report.
+    var redactedText: String {
+        switch self {
+        case .auth(let method, let credentials):
+            return credentials == nil ? "AUTH \(method.rawValue)" : "AUTH \(method.rawValue) <credentials>"
+        case .authUser: return "<username>"
+        case .authPassword: return "<password>"
+        default: return text
+        }
+    }
+
     var expectedResponseCodes: [ResponseCode] {
         switch self {
         case .connect: return [.serviceReady]
