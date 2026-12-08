@@ -182,7 +182,7 @@ private extension DataSender {
     func send(_ text: String) throws {
         if (socket != nil) {
             Log.debug("SEND: \(text)")
-            try socket?.write(text)
+            try socket?.write(text.smtpWireFormat)
         } else if (stream != nil) {
             Log.debug("STREAM: \(text)")
             let final = text + CRLF
@@ -199,6 +199,23 @@ private extension DataSender {
             Log.debug("STREAM: data \(data.count) bytes")
             try self.stream?.write(data)
         }
+    }
+}
+
+extension String {
+    /// The text as it must appear inside SMTP DATA (RFC 5321 §2.3.8, §4.5.2):
+    /// every line break is CRLF, and a line that starts with "." gets a second
+    /// "." so the server neither strips it nor reads a lone "." as the end of
+    /// the message. Servers such as Postfix reject a bare LF outright
+    /// ("521 5.5.2 Error: bare <LF> received"), and ASCII-armored PGP text
+    /// normally uses LF line endings.
+    var smtpWireFormat: String {
+        // Foundation's replacingOccurrences works on UTF-16 units, so "\r\n"
+        // matches even though Swift treats it as one Character.
+        let lines = replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+            .components(separatedBy: "\n")
+        return lines.map { $0.hasPrefix(".") ? "." + $0 : $0 }.joined(separator: CRLF)
     }
 }
 
